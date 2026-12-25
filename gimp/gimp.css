@@ -1,0 +1,95 @@
+/* Acabamento no estilo Photoshop (tema cinza medio, cores medidas no proprio programa) */
+@define-color fg-color #e6e6e6;
+@define-color bg-color #535353;
+@define-color border-color #383838;
+@define-color dimmed-fg-color #bdbdbd;
+@define-color disabled-fg-color #8a8a8a;
+@define-color disabled-button-color #7c7c7c;
+@define-color hover-color #636363;
+@define-color widget-bg-color #454545;
+@define-color selected-color #383838;
+@define-color extreme-bg-color #454545;
+@define-color extreme-selected-color #6b6b6b;
+@define-color strong-border-color #383838;
+@define-color stronger-border-color #666666;
+@define-color edge-border-color #383838;
+@define-color scrollbar-slider-color #696969;
+@define-color scrollbar-trough-color #4b4b4b;
+@define-color ruler-color #535353;
+
+
+* { font-family: "Segoe UI Variable Text", "Segoe UI", sans-serif; }
+
+/* barra de menus */
+menubar { box-shadow: 0 -1px #383838 inset; padding: 1px 4px; }
+menubar menuitem { padding: 5px 9px; border-radius: 4px; }
+menubar > menuitem:hover { background: #636363; box-shadow: none; }
+menu, #gtk-combobox-popup-menu { background-color: #484848; border: 1px solid #383838; padding: 5px 0; }
+menu menuitem { background-color: transparent; padding: 5px 12px; }
+menu menuitem:hover, menuitem *:hover { background-color: rgb(20,115,230); color: white; }
+menu menuitem:hover accelerator { color: white; }
+menuitem accelerator { color: #c8c8c8; }
+menuitem:disabled, menuitem:disabled * { color: #8a8a8a; }
+menu separator { background-color: #606060; margin: 5px 0; min-height: 1px; }
+
+/* abas dos paineis: so texto, faixa escura, aba ativa da cor do painel */
+notebook header { background-color: #424242; border-bottom: 1px solid #383838; padding: 0; }
+notebook header tabs tab { background-color: transparent; border: 0; border-right: 1px solid #383838; margin: 0; min-height: 28px; padding: 2px 9px; }
+notebook header tabs tab label { color: #a8a8a8; font-weight: 600; }
+notebook header tabs tab:hover { background-color: #4a4a4a; }
+notebook header tabs tab:checked { background-color: #535353; box-shadow: none; }
+notebook header tabs tab:checked label { color: #f2f2f2; }
+notebook header tabs tab image { color: #c4c4c4; }
+.dialog-action-area button, .dialog-action-box button { border: 1px solid #a0a0a0; border-radius: 15px; padding: 4px 16px; }
+
+/* barra de ferramentas */
+toolbutton button { border-radius: 4px; border: 1px solid transparent; }
+toolbutton button.flat:hover { background: #606060; border-color: transparent; }
+toolbutton button.flat:checked, toolbutton button.flat:checked:hover { background: #383838; border-color: transparent; }
+
+/* campos, listas e botoes */
+button { border-radius: 4px; }
+button:not(.flat) { border-color: #6b6b6b; }
+.text-button { background-color: transparent; border: 1px solid #6e6e6e; border-radius: 3px; padding: 2px 5px; }
+.dialog-action-area button, .dialog-action-box button { border: 1px solid #a0a0a0; border-radius: 15px; padding: 4px 16px; }
+.text-button:hover { background-color: #636363; border-color: #b4b4b4; }
+button.default, button.suggested-action { background-color: rgb(20,115,230); border-color: rgb(20,115,230); color: white; }
+button.default:hover, button.suggested-action:hover { background-color: rgb(38,128,235); border-color: rgb(38,128,235); }
+combobox button { background-color: #454545; border: 1px solid #686868; border-radius: 4px; }
+combobox button:hover { background-color: #4f4f4f; }
+entry, spinbutton { border: 1px solid #686868; border-radius: 4px; }
+entry:focus, entry:focus-within { border-color: rgb(20,115,230); box-shadow: none; }
+GimpSpinScale { border-radius: 4px; box-shadow: none; }
+GimpSpinScale entry { background-color: #454545; border-color: #606060; border-radius: 4px 0 0 4px; }
+GimpSpinScale entry progress { background-color: #6b6b6b; border-radius: 3px 0 0 3px; }
+GimpSpinScale button { border-color: #606060; box-shadow: none; }
+GimpSpinScale button:nth-child(odd) { border-radius: 0 4px 4px 0; }
+checkbutton:hover, checkbutton:hover label, radiobutton:hover { background-color: transparent; }
+checkbutton check { border-radius: 3px; border-color: #8c8c8c; }
+checkbutton check:checked, radio:checked { background-color: rgb(20,115,230); border-color: rgb(20,115,230); color: white; }
+checkbutton:checked label, radiobutton:checked label { font-weight: normal; }
+.view:selected, .view row:selected { background-color: #6b6b6b; color: white; }
+
+/* rolagem fina e divisorias discretas */
+scrollbar { border: 0; }
+scrollbar slider { border: 3px solid #535353; border-radius: 8px; margin: 0; }
+scrollbar slider:hover { background: #8c8c8c; }
+paned > separator { background-color: #383838; }
+tooltip, tooltip.background { background-color: #2f2f2f; border: 1px solid #686868; border-radius: 4px; }
+toolbutton button.flat image { color: #ececec; }
+.text-button:checked { background-color: #383838; border-color: #383838; }
+#gimp-canvas { color: #535353; background-color: #282828; }   /* sem o mascote na tela vazia */
+
+/* paineis: letra menor e mais compacta, como no Photoshop */
+GimpDock *, GimpDockbook * { font-size: 7.6pt; }
+GimpDock .text-button, GimpColorSelection .text-button { border: 0; padding: 1px 3px; }
+GimpDock notebook header tabs tab { min-height: 24px; padding: 1px 8px; }
+GimpDock combobox button, GimpDock entry { min-height: 18px; padding-top: 1px; padding-bottom: 1px; }
+statusbar *, GimpStatusbar * { font-size: 7.8pt; }
+checkbutton.text-button, radiobutton.text-button, checkbutton, radiobutton { border: 0; background-color: transparent; }
+checkbutton.text-button:hover, checkbutton.text-button:checked, radiobutton.text-button:checked, radiobutton.text-button:hover { background-color: transparent; }
+/* Tela de abertura: o GIMP escreveria o status por cima da divisao; fica so a barra de progresso azul */
+window > box > widget, window > frame > box > widget, window > frame > widget { font-size: 1px; }
+window > box > progressbar trough, window > frame > box > progressbar trough { background-color: #e6e6e6; border: 0; min-height: 4px; }
+window > box > progressbar progress, window > frame > box > progressbar progress { background-color: #1473e6; background-image: none; border: 0; min-height: 4px; }
+image { font-size: 0.1px; }

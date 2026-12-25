@@ -1,0 +1,110 @@
+{
+"dialogs-brushes": [
+"dialogs-action|_Brushes"
+],
+"dialogs-buffers": [
+"dialogs-action|B_uffers"
+],
+"dialogs-channels": [
+"dialogs-action|_Channels"
+],
+"dialogs-colors": [
+"dialogs-action|Colo_rs"
+],
+"dialogs-cursor": [
+"dialogs-action|_Pointer"
+],
+"dialogs-device-status": [
+"dialogs-action|_Device Status"
+],
+"dialogs-document-history": [
+"dialogs-action|Document Histor_y"
+],
+"dialogs-dynamics": [
+"dialogs-action|Paint D_ynamics"
+],
+"dialogs-fonts": [
+"dialogs-action|_Fonts"
+],
+"dialogs-gradients": [
+"dialogs-action|_Gradients"
+],
+"dialogs-histogram": [
+"dialogs-action|Histogra_m"
+],
+"dialogs-images": [
+"dialogs-action|_Images"
+],
+"dialogs-indexed-palette": [
+"dialogs-action|Color_map"
+],
+"dialogs-input-devices": [
+"dialogs-action|_Input Devices"
+],
+"dialogs-keyboard-shortcuts": [
+"dialogs-action|_Keyboard Shortcuts"
+],
+"dialogs-layers": [
+"dialogs-action|_Layers"
+],
+"dialogs-module-dialog": [
+"dialogs-action|_Modules"
+],
+"dialogs-mypaint-brushes": [
+"dialogs-action|_MyPaint Brushes"
+],
+"dialogs-navigation": [
+"dialogs-action|Na_vigation"
+],
+"dialogs-palettes": [
+"dialogs-action|Pal_ettes"
+],
+"dialogs-paths": [
+"dialogs-action|_Paths"
+],
+"dialogs-patterns": [
+"dialogs-action|P_atterns"
+],
+"dialogs-sample-points": [
+"dialogs-action|_Sample Points"
+],
+"dialogs-symmetry": [
+"dialogs-action|_Symmetry Painting"
+],
+"dialogs-templates": [
+"dialogs-action|_Templates"
+],
+"dialogs-tool-options": [
+"dialogs-action|Tool _Options"
+],
+"dialogs-tool-presets": [
+"dialogs-action|Tool Pre_sets"
+],
+"dialogs-undo-history": [
+"dialogs-action|Undo _History"
+],
+"layers-select-next": [
+"layers-action|Next"
+],
+"paths-selection-to-path": [
+"paths-action|To _Path"
+],
+"view-zoom-1-16": [
+"view-action|1:1_6  (6.25%)"
+],
+"view-zoom-1-2": [
+"view-action|1:_2  (50%)"
+],
+"view-zoom-1-4": [
+"view-action|1:_4  (25%)"
+],
+"view-zoom-1-8": [
+"view-action|1:_8  (12.5%)"
+],
+"view-zoom-in": [
+"view-zoom-action|Zoom in"
+],
+"view-zoom-out": [
+"view-zoom-action|Zoom out"
+]
+}
