@@ -32,11 +32,16 @@ Não é preciso instalar o Python no Windows: o instalador usa o que já vem no 
 
 ## Desfazer
 
-`RESTAURAR-WINDOWS.cmd` ou `bash instalar-linux.sh --restaurar`. As configurações voltam ao que eram antes da primeira instalação, inclusive mudanças que você tenha feito depois. Seus documentos e o catálogo de fotos do darktable não são tocados.
+`RESTAURAR-WINDOWS.cmd` ou `bash instalar-linux.sh --restaurar`. As configurações voltam ao que eram antes da primeira instalação, inclusive mudanças que você tenha feito depois. O perfil atual do LibreOffice fica guardado ao lado, na pasta `user.antes-de-restaurar`. Seus documentos e o catálogo de fotos do darktable não são tocados.
 
 ## Depois de atualizar um programa
 
-Os programas podem ser atualizados normalmente. A atualização desfaz o que fica na pasta do programa: as abas e a abertura do LibreOffice, os menus do GIMP e os nomes do darktable. Rode o instalador de novo.
+Os programas podem ser atualizados normalmente. A atualização desfaz o que fica na pasta do programa: as abas e a abertura do LibreOffice, os menus do GIMP e os nomes do darktable.
+
+- **Windows:** um aviso aparece ao entrar no Windows quando isso acontece. Clique em **Sim** para refazer. Suas preferências não mudam. Também dá para usar `REAPLICAR-WINDOWS.cmd` a qualquer momento.
+- **Linux:** rode o instalador de novo. Ele volta a aplicar também as preferências do kit.
+
+O aviso é um atalho na pasta Inicializar do Windows: lê três arquivos do computador e termina. Não usa a internet. Para não ter o aviso, instale com `-SemAviso`.
 
 ## O que muda
 
@@ -53,6 +58,10 @@ Os programas podem ser atualizados normalmente. A atualização desfaz o que fic
 | `-Restaurar` | `--restaurar` | desfaz tudo |
 | `-SoLibreOffice`, `-SoGimp`, `-SoDarktable` | `--so-libreoffice`, `--so-gimp`, `--so-darktable` | só um dos programas |
 | `-SemAbas` | `--sem-abas` | não mexe na pasta do LibreOffice (sem administrador) |
+| `-Reaplicar` | | refaz só o que uma atualização desfez, sem mexer nas preferências |
+| `-SemAviso` | | não cria o aviso de atualização |
+| `-SoAviso` | | só liga o aviso, sem instalar nada de novo |
+| `-PastaLibreOffice C:\...` | | LibreOffice instalado em outra pasta |
 | `-SemAtalhos` | `--sem-atalhos` | não cria os atalhos |
 | `-AreaDeTrabalho` | `--area-de-trabalho` | também põe os atalhos na Área de Trabalho |
 | `-SemFormatosOffice` | `--sem-formatos-office` | continua salvando em .odt, .ods e .odp |

@@ -2,7 +2,7 @@
 # Uso: python lo_visual.py --perfil PASTA_user [--programa PASTA_program --originais PASTA --saida PASTA]
 #   Os arquivos de PASTA_program nao sao trocados aqui: ficam prontos em --saida para o instalador copiar.
 import argparse, os, re, shutil, sys
-P = argparse.ArgumentParser(); P.add_argument('--perfil', required=True); P.add_argument('--programa'); P.add_argument('--originais'); P.add_argument('--saida'); a = P.parse_args()
+P = argparse.ArgumentParser(); P.add_argument('--perfil', required=True); P.add_argument('--programa'); P.add_argument('--originais'); P.add_argument('--saida'); P.add_argument('--so-programa', action='store_true', help='nao mexe no perfil'); a = P.parse_args()
 A = os.path.dirname(os.path.abspath(__file__)); U = a.perfil
 X = os.path.join(U, 'registrymodifications.xcu')
 if not os.path.exists(X): sys.exit('Abra o LibreOffice uma vez, feche e rode de novo.')
@@ -22,9 +22,7 @@ por('/org.openoffice.Office.Common/Misc', 'NotebookbarColorTransparency', 255)  
 por('/org.openoffice.Office.Common/Save/Document', 'LoadPrinter', 'false')      # nao espera a impressora de rede ao abrir
 for app, url in (('Writer', 'findbar'), ('Writer', 'addon_org.languagetool.openoffice.Main.toolbar'), ('Calc', 'findbar'), ('Calc', 'addon_org.languagetool.openoffice.Main.toolbar'), ('Impress', 'findbar'), ('Impress', 'addon_org.languagetool.openoffice.Main.toolbar')):   # o LanguageTool continua no menu Ferramentas
     por(f"/org.openoffice.Office.UI.{app}WindowState/UIElements/States/org.openoffice.Office.UI.WindowState:WindowStateType['private:resource/toolbar/{url}']", 'Visible', 'false')
-open(X, 'w', encoding='utf-8', newline='\n').write(t)
-
-print(n, 'ajustes no perfil:', U)
+if not a.so_programa: open(X, 'w', encoding='utf-8', newline='\n').write(t); print(n, 'ajustes no perfil:', U)
 if a.programa and a.saida and a.originais:
     ini = next((f for f in ('soffice.ini', 'sofficerc') if os.path.exists(os.path.join(a.programa, f))), None); os.makedirs(a.saida, exist_ok=True); os.makedirs(a.originais, exist_ok=True)
     if ini:

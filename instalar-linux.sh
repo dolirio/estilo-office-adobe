@@ -194,10 +194,13 @@ if [ "$RESTAURAR" = 1 ]; then
     [ -f "$z" ] && "$PY3" "$NUCLEO/backup.py" restaurar "$z" "$LO_PERFIL" || aviso "backup original do perfil nao encontrado"
     for m in swriter scalc simpress; do
       o="$DADOS/originais/libreoffice/$m/notebookbar.ui"
-      [ -f "$o" ] && [ -n "$LO_RAIZ" ] && copiar "$o" "$LO_RAIZ/share/config/soffice.cfg/modules/$m/ui/notebookbar.ui"
+      d="$LO_RAIZ/share/config/soffice.cfg/modules/$m/ui/notebookbar.ui"
+      [ -f "$o" ] && [ -n "$LO_RAIZ" ] && grep -q msGrid "$d" 2>/dev/null && copiar "$o" "$d"
     done
+    # depois de uma atualizacao os arquivos do programa ja sao os originais, e mais novos: so troca os nossos
+    ABERTURA_NOSSA=0; [ -n "$LO_RAIZ" ] && grep -q "ProgressPosition=0,436" "$LO_RAIZ/program/sofficerc" 2>/dev/null && ABERTURA_NOSSA=1
     for f in intro.png intro-highres.png sofficerc; do
-      o="$DADOS/originais/libreoffice/$f"; [ -f "$o" ] && [ -n "$LO_RAIZ" ] && copiar "$o" "$LO_RAIZ/program/$f"
+      o="$DADOS/originais/libreoffice/$f"; [ -f "$o" ] && [ -n "$LO_RAIZ" ] && [ "$ABERTURA_NOSSA" = 1 ] && copiar "$o" "$LO_RAIZ/program/$f"
     done
   fi
   if [ "$FAZ_GIMP" = 1 ]; then

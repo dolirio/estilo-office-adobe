@@ -8,6 +8,7 @@ A.add_argument('--programa', required=True)
 A.add_argument('--mo-saida', help='(teste) grava a traducao aqui em vez de no programa')
 A.add_argument('--backup', help='pasta das copias de seguranca')
 A.add_argument('--restaurar', action='store_true')
+A.add_argument('--so-programa', action='store_true', help='refaz so os nomes, sem mexer nas preferencias')
 a = A.parse_args()
 AQUI = os.path.dirname(os.path.abspath(__file__))
 BK = a.backup or os.path.join(AQUI, 'backup'); os.makedirs(BK, exist_ok=True)
@@ -20,10 +21,11 @@ PRESET = 'Lightroom Classic'
 
 if a.restaurar:
     # so configuracoes voltam; o catalogo (library.db) nunca e tocado
-    if os.path.exists(MO_ORIG): shutil.copyfile(MO_ORIG, MO)
+    # arquivos do programa so voltam se ainda forem os nossos (depois de uma atualizacao ja sao os originais, e mais novos)
+    nosso = lambda f: os.path.exists(f) and MARCA in open(f, 'rb').read()
+    if os.path.exists(MO_ORIG) and nosso(MO): shutil.copyfile(MO_ORIG, MO)
     en = os.path.join(a.programa, 'share', 'locale', 'en_GB', 'LC_MESSAGES', 'darktable.mo'); eo = os.path.join(BK, 'darktable-en_GB-original.mo')
-    if os.path.exists(eo): shutil.copyfile(eo, en)
-    elif os.path.exists(en) and MARCA in open(en, 'rb').read(): os.remove(en)
+    if nosso(en): shutil.copyfile(eo, en) if os.path.exists(eo) else os.remove(en)
     if not os.path.exists(ZIP): sys.exit('Sem copia de seguranca do darktable; nada a desfazer.')
     with zipfile.ZipFile(ZIP) as z:
         for f in ('darktablerc', 'darktablerc-common', 'shortcutsrc', 'user.css'):
@@ -37,12 +39,14 @@ if a.restaurar:
     print('Restaurado.'); sys.exit()
 
 # ---------------------------------------------------------------- backup
+if a.so_programa and not os.path.exists(ZIP): sys.exit('O estilo ainda nao foi instalado neste perfil.')
 destino = ZIP if not os.path.exists(ZIP) else os.path.join(BK, time.strftime('perfil-%Y%m%d-%H%M%S.zip'))
-with zipfile.ZipFile(destino, 'w', zipfile.ZIP_DEFLATED) as z:
-    for f in ARQS:
-        p = os.path.join(a.config, f)
-        if os.path.exists(p): z.write(p, f)
-print('Backup:', destino)
+if not a.so_programa:
+    with zipfile.ZipFile(destino, 'w', zipfile.ZIP_DEFLATED) as z:
+        for f in ARQS:
+            p = os.path.join(a.config, f)
+            if os.path.exists(p): z.write(p, f)
+    print('Backup:', destino)
 
 # ---------------------------------------------------------------- nomes
 def ler(p):
@@ -97,6 +101,7 @@ else:
     alvo = a.mo_saida or MO_EN; os.makedirs(os.path.dirname(alvo) or '.', exist_ok=True); gravar(e, alvo)
     print('Nomes:', len(NOMES)-len(falta), 'do Lightroom; nao existem nesta versao:', falta or 'nenhum')
 
+if a.so_programa: print('Pronto. Nomes do Lightroom refeitos.'); sys.exit()
 # ---------------------------------------------------------------- layout de modulos
 S = 'ꬹ'
 BASICO = '''temperature/temperature|temperature/tint|exposure/exposure|sigmoid/contrast

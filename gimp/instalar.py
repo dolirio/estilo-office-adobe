@@ -3,7 +3,7 @@
 import argparse, os, re, runpy, shutil, sys, tempfile
 P = argparse.ArgumentParser()
 for x in ('--programa', '--perfil', '--backup'): P.add_argument(x, required=True)
-P.add_argument('--restaurar', action='store_true'); a = P.parse_args(); A = os.path.dirname(os.path.abspath(__file__)); BK = a.backup; perfil = a.perfil
+P.add_argument('--restaurar', action='store_true'); P.add_argument('--so-programa', action='store_true', help='refaz so menus e nomes, sem mexer nas preferencias'); a = P.parse_args(); A = os.path.dirname(os.path.abspath(__file__)); BK = a.backup; perfil = a.perfil
 dados = os.path.join(a.programa, 'share', 'gimp', '3.0'); loc = os.path.join(a.programa, 'share', 'locale')
 PREFS = ['gimprc', 'sessionrc', 'toolrc', 'shortcutsrc', 'gimp.css']; MOS = ['gimp30.mo', 'gimp30-std-plug-ins.mo']
 MENU = os.path.join(dados, 'menus', 'image-menu.ui'); MARCA = 'python-fu-color-lookup'; nosso = MARCA in open(MENU, encoding='utf-8').read()
@@ -36,7 +36,11 @@ if not nosso:
 T = tempfile.mkdtemp(); d, l, p = (os.path.join(T, x) for x in 'dlp'); shutil.copytree(bprog, d); os.makedirs(p); shutil.copyfile(os.path.join(bperf, 'pluginrc'), os.path.join(p, 'pluginrc'))
 os.environ['GIMP_PREFIXO'] = a.programa      # roda no mesmo processo: o Python do LibreOffice nao consegue abrir outro
 sys.argv = ['menus_adobe.py', os.path.join(bprog, 'menus', 'image-menu.ui'), d, l, p]; runpy.run_path(os.path.join(A, 'menus_adobe.py'), run_name='__main__')
+if a.so_programa:      # parte da lista de plug-ins atual, e nao da copia antiga
+    d2, l2, p2 = (os.path.join(T, x) for x in ('d2', 'l2', 'p2')); shutil.copytree(bprog, d2); os.makedirs(p2); shutil.copyfile(os.path.join(perfil, 'pluginrc'), os.path.join(p2, 'pluginrc'))
+    sys.argv = ['menus_adobe.py', os.path.join(bprog, 'menus', 'image-menu.ui'), d2, l2, p2]; runpy.run_path(os.path.join(A, 'menus_adobe.py'), run_name='__main__'); p = p2
 shutil.copytree(d, dados, dirs_exist_ok=True); shutil.copytree(l, loc, dirs_exist_ok=True); shutil.copyfile(os.path.join(p, 'pluginrc'), os.path.join(perfil, 'pluginrc'))
+if a.so_programa: shutil.rmtree(T, ignore_errors=True); print('Pronto. Menus e nomes do GIMP refeitos.'); sys.exit()
 # ---- icones, preferencias, abertura e filtro Color Lookup, no perfil
 ic = os.path.join(perfil, 'icons', 'Photoshop'); shutil.rmtree(ic, ignore_errors=True); shutil.copytree(os.path.join(dados, 'icons', 'Default'), ic); shutil.copytree(os.path.join(A, 'icones'), ic, dirs_exist_ok=True)
 x = os.path.join(ic, 'index.theme'); t = open(x, encoding='utf-8').read().replace('Name=Default', 'Name=Photoshop', 1); open(x, 'w', encoding='utf-8').write(t)

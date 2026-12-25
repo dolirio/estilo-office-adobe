@@ -10,18 +10,24 @@
     .\instalar-windows.ps1 -Simular              so mostra o que encontrou e o que faria
     -SoLibreOffice / -SoGimp / -SoDarktable      so um dos programas
     -SemAbas                                     nao mexe nas abas/menus da instalacao (dispensa administrador)
+    -Reaplicar                                   depois de uma atualizacao: refaz so o que fica na pasta dos programas,
+                                                 sem mexer nas suas preferencias
+    -SoAviso                                     so liga o aviso de atualizacao, sem instalar nada de novo
+    -SemAviso                                    nao cria o aviso que aparece quando uma atualizacao desfaz o estilo
     -SemAtalhos                                  nao cria os atalhos "Word (LibreOffice)" etc.
     -AreaDeTrabalho                              tambem poe os atalhos na Area de Trabalho
     -Idioma en-US                                atalhos e pagina do Office em ingles (padrao pt-BR)
     -SemMenuClassico                             esconde a barra de menus classica do Writer
     -SemFormatosOffice                           continua salvando em .odt/.ods/.odp
+    -PastaLibreOffice C:\...                     LibreOffice instalado em outra pasta
     -Forcar                                      fecha LibreOffice/GIMP abertos sem perguntar
 #>
 [CmdletBinding()]
 param(
   [switch]$Restaurar, [switch]$Simular, [switch]$SoLibreOffice, [switch]$SoGimp, [switch]$SoDarktable,
   [switch]$SemAbas, [switch]$SemAtalhos, [switch]$AreaDeTrabalho, [string]$Idioma = "pt-BR",
-  [switch]$SemMenuClassico, [switch]$SemFormatosOffice, [switch]$Forcar
+  [switch]$SemMenuClassico, [switch]$SemFormatosOffice, [switch]$Forcar,
+  [switch]$Reaplicar, [switch]$SemAviso, [switch]$SoAviso, [string]$PastaLibreOffice
 )
 $ErrorActionPreference = "Stop"
 $KIT    = $PSScriptRoot
@@ -45,8 +51,10 @@ function Bom($t)    { Write-Host "  OK: $t" -ForegroundColor Green }
 # ----------------------------------------------------------------- 1. encontrar os programas
 Titulo "Procurando os programas"
 $loProg = $null
+if ($PastaLibreOffice -and (Test-Path "$PastaLibreOffice\program\soffice.exe")) { $loProg = "$PastaLibreOffice\program" }
 foreach ($k in "HKLM:\SOFTWARE\LibreOffice\UNO\InstallPath", "HKLM:\SOFTWARE\WOW6432Node\LibreOffice\UNO\InstallPath",
                "HKCU:\SOFTWARE\LibreOffice\UNO\InstallPath") {
+  if ($loProg) { break }
   try { $v = (Get-ItemProperty $k -ErrorAction Stop)."(default)"; if ($v -and (Test-Path "$v\soffice.exe")) { $loProg = $v; break } } catch {}
 }
 if (-not $loProg) {
@@ -108,7 +116,7 @@ $abertos = @()
 if ($fazLO)   { $abertos += Get-Process -Name soffice, soffice.bin -ErrorAction SilentlyContinue }
 if ($fazGIMP) { $abertos += Get-Process | Where-Object { $_.Name -match '^gimp' } }
 if ($fazDT)   { $abertos += Get-Process -Name darktable -ErrorAction SilentlyContinue }
-if ($abertos) {
+if ($abertos -and -not $SoAviso) {
   Titulo "Programas abertos"
   $abertos | Select-Object -Unique Name | ForEach-Object { Info $_.Name }
   if (-not $Forcar) {
@@ -116,6 +124,12 @@ if ($abertos) {
     if ($r -match '^[fF]') { $abertos | Stop-Process -Force -ErrorAction SilentlyContinue }
   } else { $abertos | Stop-Process -Force -ErrorAction SilentlyContinue }
   Start-Sleep 2
+  $aindaAbertos = @($abertos | Where-Object { Get-Process -Id $_.Id -ErrorAction SilentlyContinue })
+  if ($aindaAbertos) {
+    Write-Host "  Ainda ha programas abertos ($(($aindaAbertos | Select-Object -Unique -ExpandProperty Name) -join ', ')). Nada foi alterado; feche-os e rode de novo." -ForegroundColor Red
+    try { Stop-Transcript | Out-Null } catch {}
+    exit 1
+  }
 }
 
 # roda um passo que grava dentro da pasta do programa; pede administrador so quando a pasta exige
@@ -155,6 +169,13 @@ function CopiarComoAdmin {
   $copiasAdmin.Clear()
 }
 
+# aviso de atualizacao: um resumo do que foi instalado, uma copia do kit e um atalho na inicializacao do Windows
+$estado     = Join-Path $DADOS "instalado.json"
+$avisoLnk   = Join-Path $env:APPDATA "Microsoft\Windows\Start Menu\Programs\Startup\Kit365 - verificar atualizacoes.lnk"
+function LerEstado { $h = @{}; if (Test-Path $estado) { try { (Get-Content $estado -Raw -Encoding UTF8 | ConvertFrom-Json).PSObject.Properties | ForEach-Object { $h[$_.Name] = $_.Value } } catch {} }; return $h }
+function GravarEstado($h) { if ($h.Count) { $h | ConvertTo-Json | Set-Content -Encoding UTF8 $estado } elseif (Test-Path $estado) { Remove-Item $estado } }
+function TemMarca($arq, $marca) { (Test-Path -LiteralPath $arq) -and [IO.File]::ReadAllText($arq).Contains($marca) }
+
 $atalhosLista = Join-Path $DADOS "atalhos-criados.txt"
 $menuIniciar  = Join-Path $env:APPDATA "Microsoft\Windows\Start Menu\Programs"
 $desk         = [Environment]::GetFolderPath("Desktop")
@@ -163,15 +184,19 @@ $desk         = [Environment]::GetFolderPath("Desktop")
 if ($Restaurar) {
   if ($fazLO) {
     Titulo "Restaurando o LibreOffice"
+    EsperaLO
+    # depois de uma atualizacao os arquivos do programa ja sao os originais, e mais novos: so troca os que ainda sao do kit
     $z = Join-Path $DADOS "backups\libreoffice-perfil-original.zip"
     if (Test-Path $z) { Py "$NUCLEO\backup.py" 'restaurar' $z $loPerfil } else { Aviso "backup original do perfil nao encontrado" }
     foreach ($m in "swriter", "scalc", "simpress") {
       $o = Join-Path $DADOS "originais\libreoffice\$m\notebookbar.ui"
-      if (Test-Path $o) { Copiar $o (Join-Path $loRaiz "share\config\soffice.cfg\modules\$m\ui\notebookbar.ui") }
+      $d = Join-Path $loRaiz "share\config\soffice.cfg\modules\$m\ui\notebookbar.ui"
+      if ((Test-Path $o) -and (TemMarca $d "msGrid")) { Copiar $o (Join-Path $loRaiz "share\config\soffice.cfg\modules\$m\ui\notebookbar.ui") }
     }
+    $abertura = TemMarca (Join-Path $loProg "soffice.ini") "ProgressPosition=0,436"
     foreach ($f in "intro.png", "intro-highres.png", "soffice.ini") {
       $o = Join-Path $DADOS "originais\libreoffice\$f"
-      if (Test-Path $o) { Copiar $o (Join-Path $loProg $f) }
+      if ($abertura -and (Test-Path $o)) { Copiar $o (Join-Path $loProg $f) }
     }
   }
   if ($fazGIMP) {
@@ -185,22 +210,39 @@ if ($Restaurar) {
   CopiarComoAdmin
   if (Test-Path $atalhosLista) {
     Titulo "Removendo atalhos"
-    Get-Content $atalhosLista | ForEach-Object { if (Test-Path $_) { Remove-Item $_ -Force; Bom "removido: $_" } }
-    Remove-Item $atalhosLista
+    # com -SoLibreOffice etc. so saem os atalhos daquele programa
+    $sai = @(); if ($fazLO) { $sai += "(LibreOffice)" }; if ($fazGIMP) { $sai += "(GIMP)" }; if ($fazDT) { $sai += "(darktable)" }
+    $fica = @(Get-Content $atalhosLista | Where-Object { $_ } | ForEach-Object {
+      $c = $_; if ($sai | Where-Object { $c.Contains($_) }) { if (Test-Path -LiteralPath $c) { Remove-Item -LiteralPath $c -Force; Write-Host "  OK: removido: $c" -ForegroundColor Green } } else { $c }
+    })
+    if ($fica) { $fica | Set-Content -Encoding UTF8 $atalhosLista } else { Remove-Item $atalhosLista }
   }
-  Titulo "Pronto - tudo voltou ao original"
+  $h = LerEstado; if ($fazLO) { $h.Remove("libreoffice") }; if ($fazGIMP) { $h.Remove("gimp") }; if ($fazDT) { $h.Remove("darktable") }
+  GravarEstado $h
+  if ($h.Count -eq 0 -and (Test-Path $avisoLnk)) { Remove-Item $avisoLnk -Force; Bom "aviso de atualizacao removido" }
+  Titulo "Pronto - o estilo foi desfeito"
   try { Stop-Transcript | Out-Null } catch {}
   exit 0
 }
 
 # =================================================================== INSTALAR
 New-Item -ItemType Directory -Force (Join-Path $DADOS "backups") | Out-Null
+if ($SoAviso) {      # anota so os programas que ja estao com o estilo
+  $SemAtalhos = $true; $Reaplicar = $false; $SemAviso = $false
+  $temLO = $fazLO -and (TemMarca "$loRaiz\share\config\soffice.cfg\modules\swriter\ui\notebookbar.ui" "msGrid")
+  $temGIMP = $fazGIMP -and (TemMarca "$gimpMenus\image-menu.ui" "python-fu-color-lookup")
+  $temDT = $fazDT -and (TemMarca "$dtRaiz\share\locale\en_GB\LC_MESSAGES\darktable.mo" "Lightroom-layout")
+  $fazLO = $fazGIMP = $fazDT = $false
+}
+$soProg = @(); if ($Reaplicar) { $soProg = @("--so-programa"); $SemAtalhos = $true; Info "Modo reaplicar: suas preferencias nao sao alteradas." }
 
-if ($fazLO) {
+if ($fazLO -and -not $Reaplicar) {
   Titulo "LibreOffice: copia de seguranca do perfil"
   $orig = Join-Path $DADOS "backups\libreoffice-perfil-original.zip"
   if (-not (Test-Path $orig)) { Py "$NUCLEO\backup.py" 'salvar' $loPerfil $orig }
   Py "$NUCLEO\backup.py" 'salvar' $loPerfil (Join-Path $DADOS "backups\libreoffice-perfil-$TS.zip")
+  # guarda a original e as 2 mais recentes
+  Get-ChildItem (Join-Path $DADOS "backups") -Filter "libreoffice-perfil-2*.zip" | Sort-Object Name -Descending | Select-Object -Skip 2 | Remove-Item -Force
 
   Titulo "LibreOffice: configuracoes, modelos e atalhos do Office"
   $a = @("$NUCLEO\lo_config.py", "--soffice", "$loProg\soffice.exe", "--idioma", $Idioma)
@@ -210,10 +252,12 @@ if ($fazLO) {
     Aviso "este LibreOffice nao tem python.exe (componente 'Python-UNO'); pulei configuracoes e modelos"
   } else { Py @a }
 
+}
+if ($fazLO) {
   Titulo "LibreOffice: visual do Microsoft 365"
   EsperaLO
   $lv = Join-Path $DADOS "gerado\libreoffice"
-  Py "$NUCLEO\lo_visual.py" "--perfil" $loPerfil "--programa" $loProg "--originais" (Join-Path $DADOS "originais\libreoffice") "--saida" $lv
+  Py "$NUCLEO\lo_visual.py" "--perfil" $loPerfil "--programa" $loProg "--originais" (Join-Path $DADOS "originais\libreoffice") "--saida" $lv @soProg
   if (-not $SemAbas) { foreach ($f in "intro.png", "intro-highres.png", "soffice.ini") { if (Test-Path "$lv\$f") { Copiar "$lv\$f" (Join-Path $loProg $f) } } }
 
   if (-not $SemAbas) {
@@ -229,11 +273,11 @@ if ($fazLO) {
 
 if ($fazGIMP -and $gimpPerfil) {
   Titulo "GIMP: menus, nomes, icones, paineis, atalhos e abertura no estilo do Photoshop"
-  PyPrograma $gimpRaiz @("$KIT\gimp\instalar.py", "--programa", $gimpRaiz, "--perfil", $gimpPerfil, "--backup", "$DADOS\backups\gimp")
+  PyPrograma $gimpRaiz (@("$KIT\gimp\instalar.py", "--programa", $gimpRaiz, "--perfil", $gimpPerfil, "--backup", "$DADOS\backups\gimp") + $soProg)
 }
 if ($fazDT) {
   Titulo "darktable: layout, nomes, atalhos e abertura no estilo do Lightroom Classic"
-  PyPrograma $dtRaiz @("$KIT\darktable\aplicar.py", "--config", $dtPerfil, "--programa", $dtRaiz, "--backup", "$DADOS\backups\darktable")
+  PyPrograma $dtRaiz (@("$KIT\darktable\aplicar.py", "--config", $dtPerfil, "--programa", $dtRaiz, "--backup", "$DADOS\backups\darktable") + $soProg)
 }
 CopiarComoAdmin
 
@@ -269,9 +313,31 @@ if (-not $SemAtalhos) {
   $criados | Select-Object -Unique | Set-Content -Encoding UTF8 $atalhosLista
 }
 
+# ----------------------------------------------------------------- aviso de atualizacao
+if ($SoAviso) { $fazLO = $temLO; $fazGIMP = $temGIMP; $fazDT = $temDT }
+$h = LerEstado
+if ($fazLO -and -not $SemAbas) { $h["libreoffice"] = $loRaiz }
+if ($fazGIMP -and $gimpPerfil) { $h["gimp"] = $gimpRaiz }
+if ($fazDT) { $h["darktable"] = $dtRaiz }
+GravarEstado $h
+if (-not $Reaplicar) {
+  if ($SemAviso) { if (Test-Path $avisoLnk) { Remove-Item $avisoLnk -Force } }
+  elseif ($h.Count) {
+    Titulo "Aviso de atualizacao"
+    $fixo = Join-Path $DADOS "kit"      # copia fixa: a pasta baixada pode ser apagada depois
+    if ($KIT -ne $fixo) { & robocopy $KIT $fixo /MIR /XD .git fotos __pycache__ /NFL /NDL /NJH /NJS /NP | Out-Null; $global:LASTEXITCODE = 0 }
+    New-Item -ItemType Directory -Force (Split-Path $avisoLnk) | Out-Null
+    $l = (New-Object -ComObject WScript.Shell).CreateShortcut($avisoLnk)
+    $l.TargetPath = Join-Path $env:SystemRoot "System32\WindowsPowerShell\v1.0\powershell.exe"
+    $l.Arguments = "-NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File `"$fixo\verificar.ps1`" -Espera 60"
+    $l.WindowStyle = 7; $l.Description = "Avisa quando uma atualizacao desfaz o estilo do LibreOffice, GIMP ou darktable"; $l.WorkingDirectory = $fixo
+    $l.Save(); Bom "verificacao ao entrar no Windows (para nao usar: -SemAviso)"
+  }
+}
+
 Titulo "Pronto!"
 Info "Abra o 'Word (LibreOffice)' pelo menu Iniciar para ver o resultado."
 Info "Backups e registro em: $DADOS"
 Info "Para desfazer: RESTAURAR-WINDOWS.cmd"
-Info "Depois de atualizar um dos programas, rode o kit de novo (as abas e menus voltam ao padrao na atualizacao)."
+Info "Se uma atualizacao desfizer o estilo, use REAPLICAR-WINDOWS.cmd (com o aviso ligado, basta clicar em Sim)."
 try { Stop-Transcript | Out-Null } catch {}
